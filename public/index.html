@@ -1,0 +1,28 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Webhook 2 – ผลคำนวณ</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;background:#0f1115;color:#e8e8e8}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:#1a1d24;border-radius:10px;padding:12px}.card b{display:block;font-size:26px}
+.dots span{display:inline-block;width:22px;height:22px;border-radius:50%;margin:2px;text-align:center;line-height:22px;font-size:12px;color:#fff}
+.A{background:#2f6fed}.B{background:#d9443f}.TIE{background:#2e9e5b}
+pre{background:#1a1d24;padding:12px;border-radius:10px;overflow:auto;font-size:12px}
+input{background:#1a1d24;color:#fff;border:1px solid #333;border-radius:6px;padding:6px}
+</style>
+<h1>Webhook 2 – ผลคำนวณ</h1>
+<p>key (ถ้าตั้ง HOOK_SECRET): <input id=k type=password> <button onclick=load()>โหลด</button></p>
+<div class=grid id=cards></div><h3>10 รอบล่าสุด</h3><div class=dots id=dots></div>
+<h3>ผลวิเคราะห์เต็ม</h3><pre id=full></pre><h3>payload ดิบล่าสุดที่ webhook ได้รับ</h3><pre id=raw></pre>
+<script>
+async function load(){
+ const k=document.getElementById('k').value;
+ const r=await fetch('/api/view'+(k?'?key='+encodeURIComponent(k):''));const d=await r.json();
+ if(!d.ok){full.textContent=JSON.stringify(d);return}
+ const a=d.analysis;
+ cards.innerHTML=[['รอบทั้งหมด',a.totalRounds],['A',a.count.A+' ('+a.percent.A+'%)'],['B',a.count.B+' ('+a.percent.B+'%)'],['เสมอ',a.count.TIE],['มังกรสูงสุด',a.maxStreak],['ปิงปอง',a.pingPongCount],['streak ตอนนี้',(a.currentStreak.winner||'-')+' ×'+a.currentStreak.length]].map(x=>`<div class=card>${x[0]}<b>${x[1]}</b></div>`).join('');
+ dots.innerHTML=a.last10.map(w=>`<span class=${w}>${w==='TIE'?'T':w}</span>`).join('');
+ full.textContent=JSON.stringify(a,null,2);raw.textContent=JSON.stringify(d.recentRawPayloads,null,2);
+ if(!d.persistent)raw.textContent='⚠ ยังไม่ได้ต่อ Redis ข้อมูลอาจหาย\n'+raw.textContent;
+}
+load();setInterval(load,10000);
+</script></html>
