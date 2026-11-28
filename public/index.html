@@ -10,14 +10,21 @@ pre{background:#1a1d24;padding:12px;border-radius:10px;overflow:auto;font-size:1
 input{background:#1a1d24;color:#fff;border:1px solid #333;border-radius:6px;padding:6px}
 </style>
 <h1>Webhook 2 – ผลคำนวณ</h1>
-<p>key (ถ้าตั้ง HOOK_SECRET): <input id=k type=password> <button onclick=load()>โหลด</button></p>
+<p>key (ถ้าตั้ง HOOK_SECRET): <input id=k type=password> <button onclick=load()>โหลด</button> <small>(จำไว้ในเบราว์เซอร์นี้ ใส่ครั้งเดียว)</small></p>
 <div class=grid id=cards></div><h3>10 รอบล่าสุด</h3><div class=dots id=dots></div>
 <h3>ผลวิเคราะห์เต็ม</h3><pre id=full></pre><h3>payload ดิบล่าสุดที่ webhook ได้รับ</h3><pre id=raw></pre>
 <script>
+const KEYNAME='hook2_key';
+(function(){ // เปิดด้วยลิงก์ /?key=xxxx ก็ได้ จะจำไว้ในเบราว์เซอร์นี้ แล้วซ่อน key ออกจากแถบที่อยู่
+ try{const u=new URL(location.href),q=u.searchParams.get('key');
+  if(q){localStorage.setItem(KEYNAME,q);u.searchParams.delete('key');history.replaceState(null,'',u.pathname+u.search+u.hash)}
+  const saved=localStorage.getItem(KEYNAME);if(saved)document.getElementById('k').value=saved}catch(e){}
+})();
 async function load(){
  const k=document.getElementById('k').value;
  const r=await fetch('/api/view'+(k?'?key='+encodeURIComponent(k):''));const d=await r.json();
- if(!d.ok){full.textContent=JSON.stringify(d);return}
+ if(!d.ok){full.textContent=JSON.stringify(d);if(r.status===401)try{localStorage.removeItem(KEYNAME)}catch(e){}return}
+ try{if(k)localStorage.setItem(KEYNAME,k)}catch(e){}
  const a=d.analysis;
  cards.innerHTML=[['รอบทั้งหมด',a.totalRounds],['A',a.count.A+' ('+a.percent.A+'%)'],['B',a.count.B+' ('+a.percent.B+'%)'],['เสมอ',a.count.TIE],['มังกรสูงสุด',a.maxStreak],['ปิงปอง',a.pingPongCount],['streak ตอนนี้',(a.currentStreak.winner||'-')+' ×'+a.currentStreak.length]].map(x=>`<div class=card>${x[0]}<b>${x[1]}</b></div>`).join('');
  dots.innerHTML=a.last10.map(w=>`<span class=${w}>${w==='TIE'?'T':w}</span>`).join('');
